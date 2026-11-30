@@ -377,13 +377,14 @@ seltab('Selezione', port, 'Parametri di selezione - titoli del portafoglio inizi
 seltab('Watchlist', pd.read_csv('dati/watchlist.csv'), 'Lista di monitoraggio (25 titoli)', 'Candidati per sostituzioni e nuovi acquisti durante il periodo di trading')
 
 # ======================= ORDINI =======================
-od = wb.create_sheet('Ordini'); ORD = pd.read_csv('dati/ordini_24nov.csv')
-title(od, 'Ordini iniziali inviati su Investopedia - 24/11/2026', 'Market, Day Only, commissione $0. Prezzo anteprima = stima al momento dell\'invio; prezzo fill = esecuzione reale (Trade History)')
-head(od, 4, 1, ['N.', 'Ticker', 'N. ordine', 'Ora invio (ET)', 'Azioni ordinate', 'Prezzo anteprima', 'Totale anteprima (piattaforma)', 'Totale ricalcolato', 'Differenza',
+od = wb.create_sheet('Ordini')
+ORD = pd.concat([pd.read_csv('dati/ordini_24nov.csv').assign(giorno='24/11'), pd.read_csv('dati/ordini_30nov.csv').assign(giorno='30/11')], ignore_index=True)
+title(od, 'Ordini del portafoglio iniziale - 24/11 e 30/11/2026', 'Market, Day Only, commissione $0. Prezzo anteprima = stima al momento dell\'invio; prezzo fill = esecuzione reale (Trade History)')
+head(od, 4, 1, ['N.', 'Ticker', 'N. ordine', 'Giorno e ora (ET)', 'Azioni ordinate', 'Prezzo anteprima', 'Totale anteprima (piattaforma)', 'Totale ricalcolato', 'Differenza',
                 'Stato', 'Azioni eseguite', 'Prezzo fill', 'Costo reale', 'Slippage $', 'Slippage %'])
 for i, rw in ORD.iterrows():
     r = 5 + i; put(od, r, 1, i + 1); put(od, r, 2, rw.ticker, F_IN); put(od, r, 3, None if pd.isna(rw.n_ordine) else str(int(rw.n_ordine)), F_IN)
-    put(od, r, 4, None if pd.isna(rw.ora_ET) else rw.ora_ET, F_IN); put(od, r, 5, int(rw.azioni), F_IN, '#,##0'); put(od, r, 6, float(rw.prezzo_anteprima), F_IN, USD)
+    put(od, r, 4, rw.giorno + ('' if pd.isna(rw.ora_ET) else ' ' + rw.ora_ET), F_IN); put(od, r, 5, int(rw.azioni), F_IN, '#,##0'); put(od, r, 6, float(rw.prezzo_anteprima), F_IN, USD)
     put(od, r, 7, float(rw.totale_anteprima), F_IN, USD); put(od, r, 8, f'=E{r}*F{r}', fmt=USD); put(od, r, 9, f'=G{r}-H{r}', fmt=USD)
     put(od, r, 10, rw.stato, F_IN); put(od, r, 11, None if pd.isna(rw.azioni_eseguite) else int(rw.azioni_eseguite), F_IN, '#,##0')
     put(od, r, 12, None if pd.isna(rw.prezzo_fill) else float(rw.prezzo_fill), F_IN, USD)
@@ -398,15 +399,21 @@ widths(od, {'A': 4, 'B': 8, 'C': 12, 'D': 10, 'E': 9, 'F': 12, 'G': 15, 'H': 15,
 # ======================= REGISTRO OPERAZIONI =======================
 rg = wb.create_sheet('Registro_Operazioni'); title(rg, 'Registro operazioni', 'Da aggiornare a ogni operazione con i dati della Trade History di Investopedia')
 head(rg, 4, 1, ['Data', 'Ticker', 'Buy / Sell', 'N. azioni', 'Prezzo eseguito', 'Controvalore', 'Commissione', 'Tipo', 'Motivazione'])
-for i, (_, rw) in enumerate(port.iterrows()):
-    r = 5 + i; put(rg, r, 1, dt.datetime(2026, 11, 24), F_IN, DATE); put(rg, r, 2, rw.ticker, F_IN); put(rg, r, 3, 'Buy', F_IN)
-    put(rg, r, 4, int(rw.azioni), F_IN, '#,##0'); put(rg, r, 5, float(rw.prezzo_acquisto), F_IN, USD); put(rg, r, 6, f'=IF(C{r}="Buy",1,-1)*D{r}*E{r}', fmt=USD)
-    put(rg, r, 7, 0, F_IN, USD); put(rg, r, 8, 'Portafoglio iniziale', F_IN)
-    if True: rg.cell(r, 5).comment = None; put(rg, r, 9, f'Acquisto iniziale - stile {rw.stile}, punteggio revisioni {rw.score:.2f}', F_IN)
+REG = pd.concat([pd.read_csv('dati/ordini_24nov.csv').assign(d=dt.datetime(2026, 11, 24), tipo='Portafoglio iniziale (1a tranche)'),
+                 pd.read_csv('dati/ordini_30nov.csv').assign(d=dt.datetime(2026, 11, 30), tipo='Portafoglio iniziale (2a tranche)')], ignore_index=True)
+sty_map = dict(zip(port.ticker, port.stile)); sc_map = dict(zip(port.ticker, port.score))
+for i, rw in REG.iterrows():
+    r = 5 + i; q = rw.azioni_eseguite if not pd.isna(rw.azioni_eseguite) else rw.azioni; px_ = rw.prezzo_fill if not pd.isna(rw.prezzo_fill) else rw.prezzo_anteprima
+    put(rg, r, 1, rw.d, F_IN, DATE); put(rg, r, 2, rw.ticker, F_IN); put(rg, r, 3, 'Buy', F_IN)
+    put(rg, r, 4, int(q), F_IN, '#,##0'); put(rg, r, 5, float(px_), F_IN, USD); put(rg, r, 6, f'=IF(C{r}="Buy",1,-1)*D{r}*E{r}', fmt=USD)
+    put(rg, r, 7, 0, F_IN, USD); put(rg, r, 8, rw.tipo, F_IN)
+    put(rg, r, 9, (f'Acquisto iniziale - stile {sty_map[rw.ticker]}, punteggio revisioni {sc_map[rw.ticker]:.2f}' if rw.tipo.endswith('(1a tranche)')
+                   else 'Investimento della liquidità residua (meno 1.500 $ di riserva) in parti uguali sui 4 titoli con punteggio più alto fuori dalla sanità'), F_IN)
+NR = len(REG)
 for k in range(15): 
-    for c in range(1, 10): put(rg, 5 + n + k, c, None, F_IN)
-    put(rg, 5 + n + k, 6, f'=IF(B{5+n+k}="","",IF(C{5+n+k}="Buy",1,-1)*D{5+n+k}*E{5+n+k})', fmt=USD)
-ee = 4 + n + 15; put(rg, ee + 2, 5, 'N. trade (esclusi acquisti iniziali)'); put(rg, ee + 2, 6, f'=COUNTIFS(B5:B{ee},"<>",H5:H{ee},"<>Portafoglio iniziale")', fill=FILL_KEY)
+    for c in range(1, 10): put(rg, 5 + NR + k, c, None, F_IN)
+    put(rg, 5 + NR + k, 6, f'=IF(B{5+NR+k}="","",IF(C{5+NR+k}="Buy",1,-1)*D{5+NR+k}*E{5+NR+k})', fmt=USD)
+ee = 4 + NR + 15; put(rg, ee + 2, 5, 'N. trade (esclusi acquisti iniziali)'); put(rg, ee + 2, 6, f'=COUNTIFS(B5:B{ee},"<>",H5:H{ee},"<>Portafoglio iniziale*")', fill=FILL_KEY)
 widths(rg, {'A': 12, 'B': 9, 'C': 9, 'D': 10, 'E': 14, 'F': 15, 'G': 12, 'H': 20, 'I': 80})
 
 # ======================= CONTROLLI =======================

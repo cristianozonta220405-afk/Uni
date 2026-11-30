@@ -4,7 +4,7 @@ import subprocess
 
 GROUP = os.environ.get('SMG_GROUP', 'ZZ Capital')
 MEMBERS = [('Cristiano Zonta', '909123', 'spokesperson'), ('Mattia Zanrosso', '909945', None)]
-TRANCHE2_DONE = os.environ.get('SMG_TRANCHE2', '0') == '1'
+TRANCHE2_DONE = os.environ.get('SMG_TRANCHE2', '1') == '1'
 p = pd.read_csv('dati/portafoglio_iniziale.csv'); wl = pd.read_csv('dati/watchlist.csv')
 p['cv'] = p.azioni*p.prezzo_acquisto; p['w'] = p.cv/p.cv.sum(); inv = p.cv.sum()
 has_z = p.zacks_rank.notna().any()
@@ -40,7 +40,7 @@ def table(head, rows, num_from, cls='', num_to=99):
 # ---------------- contenuto ----------------
 w = p.w; sec = p.groupby('settore').w.sum().sort_values(ascending=False); sty = p.groupby('stile').w.sum()
 zline = ('The Zacks Rank (table in C.b) is a second check: eight holdings are rated Strong Buy or Buy, eleven Hold and none Sell. ' if has_z else '')
-tranche = ('' if TRANCHE2_DONE else f'The first purchase used {inv/1e6:.1%} of the capital. On 30/11 we will add the remaining cash, less a $1,500 buffer, in equal amounts to '
+tranche = (f'We invested in two steps: most of the capital on 24/11, then on 30/11 the remaining cash, less a $1,500 buffer, in equal parts to COF, VLO, PWR and APH, our best scores outside healthcare. {inv/1e6:.1%} is now invested.' if TRANCHE2_DONE else f'The first purchase used {inv/1e6:.1%} of the capital. On 30/11 we will add the remaining cash, less a $1,500 buffer, in equal amounts to '
            'COF, VLO, PWR and APH, the highest-scoring holdings outside healthcare, so the 25% cap still holds.')
 members = '; '.join(f'{n}, student ID {i}' + (f' ({r})' if r else '') for n, i, r in MEMBERS)
 
@@ -82,7 +82,7 @@ the market as a defensive sector. Technology is 19% of the portfolio against abo
 most from rising rates and weak consumer spending.</p></section>
 
 <section class="pb"><h2><b>C</b>Initial portfolio composition</h2>
-<h3>a. Companies and shares held</h3><p>Market orders executed on 24/11/2026 at the prices below, with no commission.</p>
+<h3>a. Companies and shares held</h3><p>{'Market orders executed on 24/11 and 30/11/2026, with no commission; the price is the average cost.' if TRANCHE2_DONE else 'Market orders executed on 24/11/2026 at the prices below, with no commission.'}</p>
 {t_port}
 <div class="pb"></div><h3>b. Selection parameters and criteria</h3><p>We kept stocks with more upward than downward estimate revisions (Agreement above 0) and an ABR of 2.5 or better, then
 sorted them by style. Value: forward P/E below 14 and P/B below 3.5. Growth: EPS growth above 25% and PEG below 1.6. Momentum: 6-month return above 20% and 3-month return above 5%.
