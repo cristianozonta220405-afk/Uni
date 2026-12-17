@@ -409,7 +409,13 @@ for i, rw in REG.iterrows():
     put(rg, r, 7, 0, F_IN, USD); put(rg, r, 8, rw.tipo, F_IN)
     put(rg, r, 9, (f'Acquisto iniziale - stile {sty_map[rw.ticker]}, punteggio revisioni {sc_map[rw.ticker]:.2f}' if rw.tipo.endswith('(1a tranche)')
                    else 'Investimento della liquidità residua (meno 1.500 $ di riserva) in parti uguali sui 4 titoli con punteggio più alto fuori dalla sanità'), F_IN)
-NR = len(REG)
+TD = pd.read_csv('dati/trade_dicembre.csv', parse_dates=['data'])
+for k, rw in TD.iterrows():
+    r = 5 + len(REG) + k
+    put(rg, r, 1, rw.data.to_pydatetime(), F_IN, DATE); put(rg, r, 2, rw.ticker, F_IN); put(rg, r, 3, rw.tipo, F_IN)
+    put(rg, r, 4, int(rw.azioni), F_IN, '#,##0'); put(rg, r, 5, float(rw.prezzo), F_IN, USD); put(rg, r, 6, f'=IF(C{r}="Buy",1,-1)*D{r}*E{r}', fmt=USD)
+    put(rg, r, 7, 0, F_IN, USD); put(rg, r, 8, 'Trade', F_IN); put(rg, r, 9, rw.motivazione, F_IN)
+NR = len(REG) + len(TD)
 for k in range(15): 
     for c in range(1, 10): put(rg, 5 + NR + k, c, None, F_IN)
     put(rg, 5 + NR + k, 6, f'=IF(B{5+NR+k}="","",IF(C{5+NR+k}="Buy",1,-1)*D{5+NR+k}*E{5+NR+k})', fmt=USD)

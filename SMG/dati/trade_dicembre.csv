@@ -1,0 +1,7 @@
+data,ticker,tipo,azioni,prezzo,motivazione
+2026-12-14,VLO,Sell,244,330.12,"Stime EPS in calo (1 revisione al rialzo, 4 al ribasso negli ultimi 30 giorni): scatta la regola di vendita; incassato il guadagno"
+2026-12-14,COP,Buy,638,126.49,"Sostituto nello stesso settore e stile (energia, value): 22 revisioni al rialzo e 4 al ribasso, stime +8,8% in 60 giorni, P/E forward 11"
+2026-12-17,MU,Sell,125,817.31,"Stime EPS in calo (1 al rialzo, 4 al ribasso); incassato un guadagno di circa il 31% rispetto al prezzo di acquisto"
+2026-12-17,ANET,Buy,488,212.22,"Sostituto growth nella tecnologia: 26 revisioni al rialzo e 0 al ribasso, Zacks Rank 2"
+2026-12-17,MA,Sell,40,644.77,"Revisioni ferme (3 al rialzo, 3 al ribasso, erano 27 a 5) e profilo Zacks più debole del portafoglio (VGM F)"
+2026-12-17,CB,Buy,71,349.35,"Sostituto nella finanza: 23 revisioni al rialzo e 0 al ribasso, assicurazione difensiva, Zacks Rank 3"
