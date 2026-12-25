@@ -63,6 +63,12 @@ SHEETS = [('Portafoglio', 'Composizione del portafoglio iniziale: azioni, prezzi
           ('Cov_Beta', 'Matrice varianza-covarianza, beta dei titoli, beta di portafoglio, grafico beta-rendimento', '6.1.8, 6.1.9'),
           ('Correlazione', 'Matrice di correlazione tra titoli e mercato', '6.1.10'),
           ('Sharpe', 'Rendimenti mensili, annualizzazione e Sharpe ratio di portafoglio e mercato', '6.1.11, 6.1.12'),
+          ('T_Prezzi', '6.2 Prezzi di chiusura (non aggiustati) del periodo di trading 23/11-23/12', '6.2.2'),
+          ('T_Movimenti', '6.2 Dividendi incassati e rettifica arrotondamenti (cassa)', '6.2.2'),
+          ('T_Composizione', '6.2 Composizione giornaliera: azioni detenute e cash, calcolati dal registro', '6.2.2 i'),
+          ('T_Valore', '6.2 Valore di fine giornata, rendimenti giornalieri, confronto con S&P 500', '6.2.2 ii-iii'),
+          ('T_Sharpe', '6.2 Deviazione standard, Sharpe del periodo e confronto con 6.1.11', '6.2.2 iv-v'),
+          ('T_Trade', '6.2 Effetto di ogni trade fino al 18/12', '6.2.1'),
           ('Controlli', 'Verifiche automatiche di coerenza (TRUE = ok)', '-')]
 for i, (s, d, sec) in enumerate(SHEETS):
     c = put(ix, 5 + i, 1, s); c.hyperlink = f"#'{s}'!A1"; c.font = Font(name='Aptos', color='3D6A8E', underline='single')
@@ -334,6 +340,8 @@ for i, (lab, a, b, fm) in enumerate(rows_):
     put(sh, r, 2, a, F_IN if isinstance(a, float) else (F_LINK if 'Statistiche' in str(a) or 'Beta' in str(a) else F_CALC), fm, FILL_KEY if key else None)
     put(sh, r, 3, b, F_LINK if 'Statistiche' in str(b) else F_CALC, fm, FILL_KEY if key else None)
 wb.defined_names['Rf'] = DefinedName('Rf', attr_text=f'Sharpe!$B${r2+5}')
+wb.defined_names['Sharpe61'] = DefinedName('Sharpe61', attr_text=f'Sharpe!$B${r2+6}')
+wb.defined_names['Sharpe61_SPX'] = DefinedName('Sharpe61_SPX', attr_text=f'Sharpe!$C${r2+6}')
 put(sh, r2 + 9, 1, 'Esito'); put(sh, r2 + 9, 2, f'=IF(B{r2+6}>C{r2+6},"Il portafoglio ha battuto il mercato in termini di rendimento corretto per il rischio","Il mercato ha offerto un rendimento corretto per il rischio superiore al portafoglio")')
 bc = BarChart(); bc.title = 'Sharpe ratio: portafoglio vs S&P 500'; bc.height, bc.width = 7, 12; bc.legend = None
 bc.add_data(Reference(sh, min_col=2, max_col=3, min_row=r2 + 6), from_rows=True, titles_from_data=False)
@@ -422,6 +430,124 @@ for k in range(15):
 ee = 4 + NR + 15; put(rg, ee + 2, 5, 'N. trade (esclusi acquisti iniziali)'); put(rg, ee + 2, 6, f'=COUNTIFS(B5:B{ee},"<>",H5:H{ee},"<>Portafoglio iniziale*")', fill=FILL_KEY)
 widths(rg, {'A': 12, 'B': 9, 'C': 9, 'D': 10, 'E': 14, 'F': 15, 'G': 12, 'H': 20, 'I': 80})
 
+# ======================= 6.2 PERIODO DI TRADING =======================
+TP = pd.read_csv('dati/prezzi_trading_close.csv', index_col=0, parse_dates=True)
+TP = TP[(TP.index >= '2026-11-23') & (TP.index <= '2026-12-23')]
+HELD = list(port.ticker) + [t for t in ['COP', 'ANET', 'CB'] if t not in list(port.ticker)]
+FILL62 = PatternFill('solid', fgColor='F3EBDD'); GOLD = 'B08D57'
+RG_A, RG_B, RG_C, RG_D, RG_F = (f'Registro_Operazioni!${c}$5:${c}$200' for c in 'ABCDF')
+# --- prezzi del periodo
+tp = wb.create_sheet('T_Prezzi'); title(tp, '6.2 Prezzi di chiusura giornalieri del periodo di trading (non aggiustati)',
+    'Fonte: Yahoo Finance, chiusure NON aggiustate: i dividendi incassati sono registrati come cassa nel foglio T_Movimenti (nessun doppio conteggio). 23/11 = prima del primo acquisto')
+head(tp, 3, 1, ['Data'] + HELD + ['SPX']); TP0 = 4; TPN = TP0 + len(TP) - 1
+for i, (d, row) in enumerate(TP.iterrows()):
+    put(tp, TP0 + i, 1, d.to_pydatetime(), F_IN, DATE)
+    for j, c in enumerate(HELD + ['SPX']): put(tp, TP0 + i, 2 + j, round(float(row[c]), 4), F_IN, '#,##0.00')
+tp.freeze_panes = 'B4'; tp.column_dimensions['A'].width = 12
+# --- movimenti di cassa diversi dai trade
+mv = wb.create_sheet('T_Movimenti'); title(mv, '6.2 Movimenti di cassa diversi dai trade', 'Dividendi accreditati da Investopedia alla data di pagamento e rettifica per gli arrotondamenti dei prezzi mostrati dalla piattaforma')
+head(mv, 4, 1, ['Data', 'Descrizione', 'Importo', 'Come è stato ricavato'])
+MOV = [(dt.datetime(2026, 11, 24), 'Rettifica arrotondamenti prezzi Investopedia', 8.11, 'Cash letto in piattaforma dopo la 1a tranche (35.247,38) meno cash calcolato dai prezzi mostrati (35.239,27)'),
+       (dt.datetime(2026, 12, 11), 'Dividendo TMUS (155 azioni)', 181.95, 'Differenza di cash tra il 30/11 e il 14/12 senza trade; ex-date 25/11, data di pagamento stimata 11/12'),
+       (dt.datetime(2026, 12, 16), 'Dividendo UNH (176 azioni)', 407.10, 'Differenza di cash tra il 14/12 e il 17/12 senza trade; ex-date 7/12, pagamento 16/12')]
+for i, (d, ds, a, how) in enumerate(MOV):
+    put(mv, 5 + i, 1, d, F_IN, DATE); put(mv, 5 + i, 2, ds, F_IN); put(mv, 5 + i, 3, a, F_IN, USD); put(mv, 5 + i, 4, how, F_IN)
+put(mv, 6 + len(MOV), 2, 'Totale', fill=FILL_SUB); put(mv, 6 + len(MOV), 3, f'=SUM(C5:C{4+len(MOV)})', fmt=USD, fill=FILL_SUB)
+mv.cell(8 + len(MOV), 1, 'Altri dividendi con ex-date nel periodo (ELV, MCK, BLK) sono pagati dopo il 18/12 e non entrano nel periodo analizzato.').font = Font(name='Aptos', italic=True, color='4A5868')
+widths(mv, {'A': 12, 'B': 40, 'C': 12, 'D': 100})
+MV_A, MV_C = '$A$5:$A$50', '$C$5:$C$50'
+# --- composizione giornaliera (formule dal registro)
+tc = wb.create_sheet('T_Composizione'); title(tc, '6.2.2 i. Composizione giornaliera del portafoglio (azioni detenute a fine giornata)',
+    'Azioni = somma acquisti − somma vendite registrati fino alla data (SUMIFS sul foglio Registro_Operazioni). Cash = 1.000.000 − acquisti netti + movimenti di cassa')
+head(tc, 3, 1, ['Data'] + HELD + ['Cash', 'N. titoli'])
+for i in range(len(TP)):
+    r = TP0 + i; put(tc, r, 1, f'=T_Prezzi!A{r}', F_LINK, DATE)
+    for j, t in enumerate(HELD):
+        c = L(2 + j)
+        put(tc, r, 2 + j, f'=SUMIFS({RG_D},{RG_B},{c}$3,{RG_C},"Buy",{RG_A},"<="&$A{r})-SUMIFS({RG_D},{RG_B},{c}$3,{RG_C},"Sell",{RG_A},"<="&$A{r})', fmt='#,##0')
+    cc = 2 + len(HELD)
+    put(tc, r, cc, f'=1000000-SUMIFS({RG_F},{RG_A},"<="&$A{r})+SUMIFS(T_Movimenti!{MV_C},T_Movimenti!{MV_A},"<="&$A{r})', fmt=USD, fill=FILL62)
+    put(tc, r, cc + 1, f'=COUNTIF(B{r}:{L(1+len(HELD))}{r},">0")')
+tc.freeze_panes = 'B4'; tc.column_dimensions['A'].width = 12; tc.column_dimensions[L(2 + len(HELD))].width = 14
+CASHC = L(2 + len(HELD)); NTC = L(3 + len(HELD))
+# --- valore giornaliero e rendimenti
+tv = wb.create_sheet('T_Valore'); title(tv, '6.2.2 ii-iii. Valore di fine giornata V(t) = Σ azioni(i) × P(i,t) + cash   |   R(p,t) = (V(t) − V(t−1)) / V(t−1)',
+    'Valore delle posizioni da T_Composizione × T_Prezzi. Il 23/11 il portafoglio è tutto in cassa (1.000.000 $)')
+head(tv, 3, 1, ['Data', 'Valore titoli', 'Cash', 'V(t) portafoglio', 'R(p,t)', 'S&P 500', 'R(SPX,t)', 'Portafoglio base 100', 'S&P 500 base 100', 'N. titoli', 'Periodo'])
+pr = f'{L(2)}{{r}}:{L(1+len(HELD))}{{r}}'
+for i in range(len(TP)):
+    r = TP0 + i; d = TP.index[i]
+    put(tv, r, 1, f'=T_Prezzi!A{r}', F_LINK, DATE)
+    put(tv, r, 2, f'=SUMPRODUCT(T_Composizione!{pr.format(r=r)},T_Prezzi!{pr.format(r=r)})', fmt=USD)
+    put(tv, r, 3, f'=T_Composizione!{CASHC}{r}', F_LINK, USD); put(tv, r, 4, f'=B{r}+C{r}', fmt=USD, fill=FILL62)
+    put(tv, r, 6, f'=T_Prezzi!{L(2+len(HELD))}{r}', F_LINK, '#,##0.00')
+    if i > 0:
+        put(tv, r, 5, f'=(D{r}-D{r-1})/D{r-1}', fmt=PCT); put(tv, r, 7, f'=(F{r}-F{r-1})/F{r-1}', fmt=PCT)
+        put(tv, r, 8, f'=H{r-1}*(1+E{r})', fmt='0.00'); put(tv, r, 9, f'=I{r-1}*(1+G{r})', fmt='0.00')
+    else:
+        put(tv, r, 8, 100, F_IN, '0.00'); put(tv, r, 9, 100, F_IN, '0.00')
+    put(tv, r, 10, f'=T_Composizione!{NTC}{r}', F_LINK)
+    put(tv, r, 11, 'Trading' if d <= pd.Timestamp('2026-12-18') else 'Dopo il 18/12 (solo verifica)', F_IN)
+TV18 = TP0 + int((TP.index <= '2026-12-18').sum()) - 1; TVN = TPN
+for c in 'ABCDEFGHIJK':
+    for rr in range(TV18 + 1, TVN + 1): tv[f'{c}{rr}'].fill = PatternFill('solid', fgColor='EEEEEE')
+ch = LineChart(); ch.title = 'Periodo di trading: portafoglio reale vs S&P 500 (base 100 = 23/11)'; ch.width, ch.height = 22, 10; ch.y_axis.title = 'Base 100'
+for col_, nm_ in ((8, 'Portafoglio'), (9, 'S&P 500')):
+    s_ = Series(Reference(tv, min_col=col_, min_row=TP0, max_row=TV18), title=nm_); s_.smooth = False; s_.graphicalProperties.line.width = 20000
+    s_.graphicalProperties.line.solidFill = '0F1B2A' if col_ == 8 else '9FC6E6'; ch.series.append(s_)
+ch.set_categories(Reference(tv, min_col=1, min_row=TP0, max_row=TV18)); ch.x_axis.number_format = 'dd/mm'; ch.legend.position = 'b'
+tv.add_chart(ch, 'M3'); widths(tv, {'A': 12, 'B': 15, 'C': 12, 'D': 16, 'E': 10, 'F': 11, 'G': 10, 'H': 12, 'I': 12, 'J': 9, 'K': 26}); tv.freeze_panes = 'B4'
+# --- statistiche e Sharpe del periodo di trading
+ts = wb.create_sheet('T_Sharpe'); title(ts, '6.2.2 iv-v. Rischio e rendimento corretto per il rischio nel periodo di trading (24/11 - 18/12/2026)',
+    'R annuo = (1 + media giornaliera)^250 − 1   |   σ annua = σ giornaliera · √250 (STDEV.S)   |   Rf = 4% come in 6.1.11')
+head(ts, 4, 1, ['Indicatore', 'Portafoglio reale', 'S&P 500'])
+RP = f'T_Valore!E{TP0+1}:E{TV18}'; RM = f'T_Valore!G{TP0+1}:G{TV18}'
+rows_ = [('N. rendimenti giornalieri', f'=COUNT({RP})', f'=COUNT({RM})', '0'),
+         ('Rendimento medio giornaliero', f'=AVERAGE({RP})', f'=AVERAGE({RM})', PCT4),
+         ('Dev. std giornaliera', f'=_xlfn.STDEV.S({RP})', f'=_xlfn.STDEV.S({RM})', PCT),
+         ('Rendimento annuo (1+media)^250 − 1', '=(1+B6)^250-1', '=(1+C6)^250-1', PCT),
+         ('Dev. std annua σ·√250', '=B7*SQRT(250)', '=C7*SQRT(250)', PCT),
+         ('Risk-free', '=Rf', '=Rf', PCT),
+         ('SHARPE RATIO periodo di trading', '=(B8-B10)/B9', '=(C8-C10)/C9', '0.00'),
+         ('Holding period return 23/11 - 18/12', f'=T_Valore!D{TV18}/T_Valore!D{TP0}-1', f'=T_Valore!F{TV18}/T_Valore!F{TP0}-1', PCT),
+         ('Valore al 18/12', f'=T_Valore!D{TV18}', None, USD)]
+for i, (lab, a, b, fm) in enumerate(rows_):
+    r = 5 + i; key = 'SHARPE' in lab
+    put(ts, r, 1, lab, fill=FILL_KEY if key else None).font = Font(name='Aptos', bold=key)
+    put(ts, r, 2, a, F_LINK if a.startswith('=Rf') else F_CALC, fm, FILL_KEY if key else None)
+    if b: put(ts, r, 3, b, F_LINK if b.startswith('=Rf') else F_CALC, fm, FILL_KEY if key else None)
+c0 = 16; head(ts, c0, 1, ['Confronto Sharpe (6.2.2 v)', 'Valore', ''])
+cmp_ = [('Portafoglio iniziale, luglio-ottobre (6.1.11)', '=Sharpe61', '0.00'), ('S&P 500, luglio-ottobre (6.1.12)', '=Sharpe61_SPX', '0.00'),
+        ('Portafoglio reale, periodo di trading', '=B11', '0.00'), ('S&P 500, periodo di trading', '=C11', '0.00'),
+        ('Differenza portafoglio reale − iniziale', f'=B{c0+3}-B{c0+1}', '0.00')]
+for i, (lab, f_, fm) in enumerate(cmp_):
+    put(ts, c0 + 1 + i, 1, lab); put(ts, c0 + 1 + i, 2, f_, F_LINK if 'Sharpe61' in f_ else F_CALC, fm)
+v0 = c0 + 8; head(ts, v0, 1, ['Riconciliazione con Investopedia', 'Calcolato', 'Investopedia'])
+put(ts, v0 + 1, 1, 'Cash finale dopo i trade del 17/12'); put(ts, v0 + 1, 2, f'=T_Composizione!{CASHC}{TV18}', F_LINK, USD); put(ts, v0 + 1, 3, 2104.93, F_IN, USD)
+put(ts, v0 + 2, 1, 'Valore del portafoglio al 23/12 (chiusura del gioco)'); put(ts, v0 + 2, 2, f'=T_Valore!D{TVN}', F_LINK, USD); put(ts, v0 + 2, 3, 1062578.28, F_IN, USD)
+put(ts, v0 + 3, 1, 'Scarto % sul valore finale'); put(ts, v0 + 3, 2, f'=B{v0+2}/C{v0+2}-1', fmt='0.000%')
+ts.cell(v0 + 5, 1, 'Il 17/12 Investopedia mostrava 1.016.976,41 $ con prezzi intragiornalieri; il calcolo usa le chiusure, per questo i valori di un singolo giorno possono differire.').font = Font(name='Aptos', italic=True, color='4A5868')
+bc = BarChart(); bc.title = 'Sharpe ratio: iniziale (lug-ott) vs reale (24/11-18/12)'; bc.height, bc.width = 8, 15; bc.legend = None
+bc.add_data(Reference(ts, min_col=2, min_row=c0 + 1, max_row=c0 + 4)); bc.set_categories(Reference(ts, min_col=1, min_row=c0 + 1, max_row=c0 + 4)); ts.add_chart(bc, 'E4')
+widths(ts, {'A': 46, 'B': 17, 'C': 15})
+# --- effetto dei trade (6.2.1)
+te = wb.create_sheet('T_Trade'); title(te, '6.2.1 Effetto dei trade fino al 18/12: titolo venduto vs titolo comprato',
+    'Guadagno evitato/ottenuto = valore dal giorno del trade al 18/12 del titolo comprato meno quello che avrebbe fatto il titolo venduto con lo stesso importo')
+head(te, 4, 1, ['Data', 'Venduto', 'Prezzo vendita', 'Prezzo 18/12', 'Rend. venduto', 'Comprato', 'Prezzo acquisto', 'Prezzo 18/12', 'Rend. comprato', 'Importo reinvestito', 'Effetto del cambio ($)'])
+pairs = [('2026-12-14', 'VLO', 'COP'), ('2026-12-17', 'MU', 'ANET'), ('2026-12-17', 'MA', 'CB')]
+TD_ = pd.read_csv('dati/trade_dicembre.csv')
+for i, (d, sold, bought) in enumerate(pairs):
+    r = 5 + i; ps = float(TD_[(TD_.ticker == sold)].prezzo.iloc[0]); pb = float(TD_[(TD_.ticker == bought)].prezzo.iloc[0]); qb = int(TD_[(TD_.ticker == bought)].azioni.iloc[0])
+    put(te, r, 1, dt.datetime.fromisoformat(d), F_IN, DATE); put(te, r, 2, sold, F_IN); put(te, r, 3, ps, F_IN, USD)
+    put(te, r, 4, f'=INDEX(T_Prezzi!$B${TV18}:${L(1+len(HELD))}${TV18},MATCH(B{r},T_Prezzi!$B$3:${L(1+len(HELD))}$3,0))', F_LINK, USD); put(te, r, 5, f'=D{r}/C{r}-1', fmt=PCT)
+    put(te, r, 6, bought, F_IN); put(te, r, 7, pb, F_IN, USD)
+    put(te, r, 8, f'=INDEX(T_Prezzi!$B${TV18}:${L(1+len(HELD))}${TV18},MATCH(F{r},T_Prezzi!$B$3:${L(1+len(HELD))}$3,0))', F_LINK, USD); put(te, r, 9, f'=H{r}/G{r}-1', fmt=PCT)
+    put(te, r, 10, qb * pb, F_IN, USD); put(te, r, 11, f'=J{r}*(I{r}-E{r})', fmt=USD, fill=FILL62)
+put(te, 9, 10, 'Totale', fill=FILL_SUB); put(te, 9, 11, '=SUM(K5:K7)', fmt=USD, fill=FILL_SUB)
+put(te, 11, 1, 'Guadagno realizzato sulle vendite'); put(te, 11, 6, 'MU: 125 × (817,31 − 625,50)'); put(te, 11, 11, '=125*(817.31-625.5)', fmt=USD)
+widths(te, {'A': 12, 'B': 9, 'C': 13, 'D': 12, 'E': 12, 'F': 10, 'G': 14, 'H': 12, 'I': 13, 'J': 16, 'K': 18})
+for ws_ in (tp, mv, tc, tv, ts, te): ws_.sheet_properties.tabColor = GOLD
+
 # ======================= CONTROLLI =======================
 ck = wb.create_sheet('Controlli'); title(ck, 'Controlli automatici di coerenza'); head(ck, 3, 1, ['Controllo', 'Valore', 'Esito'])
 checks = [('Somma dei pesi = 100%', f'=Portafoglio!J{tr}', f'=ABS(B4-1)<0.000001'),
@@ -432,7 +558,12 @@ checks = [('Somma dei pesi = 100%', f'=Portafoglio!J{tr}', f'=ABS(B4-1)<0.000001
           ('Matrice di covarianza simmetrica', f'=Cov_Beta!C5-Cov_Beta!B6', '=ABS(B9)<1E-12'),
           ('Diagonale correlazione = 1', '=Correlazione!B5', '=ABS(B10-1)<0.000001'),
           ('Varianza in matrice = VAR.S in Statistiche', f'=Cov_Beta!B5-Statistiche!H{ST0}', '=ABS(B11)<1E-12'),
-          ('HPR coerente con i prezzi', f'=Statistiche!G{ST0}-(Prezzi!B{RN}/Prezzi!B{R0}-1)', '=ABS(B12)<0.000001')]
+          ('HPR coerente con i prezzi', f'=Statistiche!G{ST0}-(Prezzi!B{RN}/Prezzi!B{R0}-1)', '=ABS(B12)<0.000001'),
+          ('6.2 Cash finale = cash Investopedia (2.104,93)', f'=T_Sharpe!B{v0+1}-T_Sharpe!C{v0+1}', '=ABS(B13)<0.01'),
+          ('6.2 Valore finale entro 0,5% da Investopedia', f'=T_Sharpe!B{v0+3}', '=ABS(B14)<0.005'),
+          ('6.2 Tra 10 e 30 titoli ogni giorno di trading', f'=MIN(T_Valore!J{TP0+1}:J{TV18})', f'=AND(B15>=10,MAX(T_Valore!J{TP0+1}:J{TV18})<=30)'),
+          ('6.2 Cash mai negativo', f'=MIN(T_Valore!C{TP0}:C{TVN})', '=B16>=0'),
+          ('6.2 Almeno 5 trade', '=COUNTIFS(Registro_Operazioni!H5:H200,"Trade")', '=B17>=5')]
 for i, (a, b, c) in enumerate(checks):
     put(ck, 4 + i, 1, a); put(ck, 4 + i, 2, b, F_LINK, '0.0000'); put(ck, 4 + i, 3, c, fill=FILL_SUB)
 ck.conditional_formatting.add(f'C4:C{3+len(checks)}', CellIsRule(operator='equal', formula=['TRUE'], fill=PatternFill('solid', fgColor='C6EFCE')))
