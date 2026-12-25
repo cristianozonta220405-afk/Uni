@@ -42,3 +42,7 @@ table.stat tbody tr:nth-last-child(2) td { border-top: 1pt solid #0F1B2A; }
 table.grp tbody tr:nth-child(9) td { border-top: 1pt solid #0F1B2A; }
 
 .keep { break-inside: avoid; } h2, h3 { break-after: avoid; }
+
+table.daily td:last-child { color: #55616E; } table.daily td { padding-top: 3.2px; padding-bottom: 3.2px; }
+table.sh tbody tr:last-child td { font-weight: 400; color: #55616E; }
+table.sh tbody tr:nth-last-child(3) td { font-weight: 600; color: #0F1B2A; }

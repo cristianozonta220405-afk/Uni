@@ -159,13 +159,13 @@ for i, (n_, pct, rl, d_) in enumerate(rules):
     T(s, x_ + 0.6, 12.0, cw - 1.2, 1.8, d_, 8.5, MUTED_D, MONO, spacing=1.1)
 rect(s, M, 14.8, 33.867 - 2*M, 2.5, BLACK, None, 0.12, a=0.55)
 T(s, M + 0.6, 15.25, 30, 0.4, 'Portfolio constraints', 7.5, MUTED_D, MONO)
-T(s, M + 0.6, 15.85, 29.5, 1.2, f'At most 25% per sector and three technology stocks. 19 holdings (rules allow 10 to 30). {INV:.1%} invested after the first purchase (minimum 95%). No utilities, real estate or consumer discretionary, which suffer most from higher rates and weak spending.', 9.5, WHITE, MONO, spacing=1.15)
+T(s, M + 0.6, 15.85, 29.5, 1.2, f'At most 25% per sector and three technology stocks. 19 holdings (rules allow 10 to 30). {INV:.1%} invested after the two purchases of 24/11 and 30/11 (minimum 95%). No utilities, real estate or consumer discretionary, which suffer most from higher rates and weak spending.', 9.5, WHITE, MONO, spacing=1.15)
 
 # ================= 06 portafoglio =================
 s = slide(False, 'Portfolio', '06')
 title(s, M, 2.9, 20, [[('The initial portfolio', False)]], 30)
-T(s, 33.867 - M - 12, 3.35, 12, 0.5, 'Market orders executed 24/11/2026, fill prices', 8, INK2, MONO, PP_ALIGN.RIGHT)
-cols = ['Ticker', 'Company', 'Sector', 'Style', 'Zacks', 'Shares', 'Fill price', 'Weight']; cwid = [2.4, 8.0, 5.2, 3.4, 2.2, 2.6, 3.4, 2.87]
+T(s, 33.867 - M - 12, 3.35, 12, 0.5, 'Purchases of 24/11 and 30/11/2026; price = average cost', 8, INK2, MONO, PP_ALIGN.RIGHT)
+cols = ['Ticker', 'Company', 'Sector', 'Style', 'Zacks', 'Shares', 'Avg. cost', 'Weight']; cwid = [2.4, 8.0, 5.2, 3.4, 2.2, 2.6, 3.4, 2.87]
 rows = [[r.ticker, r.nome.replace('ExxonMobil Holdings Corporation', 'Exxon Mobil Corp.').replace(' Corporation', ' Corp.').replace(' Incorporated', ' Inc.').replace(' Financial Corp.', ' Financial'), SHORT.get(r.settore, r.settore), r.stile, str(int(r.zacks_rank)), f'{r.azioni:,}', f'${r.prezzo_acquisto:,.2f}', f'{r.w:.1%}'] for _, r in p.sort_values('w', ascending=False).iterrows()]
 y_ = 5.0; rh = 0.6
 xs = np.cumsum([M] + cwid)
@@ -233,18 +233,6 @@ for i, (h_, b_) in enumerate(wl):
     T(s, x_ + 0.6, y_ + 2.5, cw - 1.2, 1.0, b_, 11, ACC_D if i == 1 else ACC_L, MONO)
 T(s, M, 16.3, 30, 1, 'Selected with the same parameters as the portfolio. We use them to replace holdings whose estimates start to be cut. The full table is in the report and in the Excel file.', 9, INK2, MONO, spacing=1.1)
 
-# ================= trading =================
-s = slide(True, 'Trading', '10', bgimg='assets/bg_dark2.png')
-title(s, M, 2.9, 13.5, [[('Trading until', False)], [('18 December', True)]], 36, True)
-T(s, M, 14.2, 12.5, 3, 'Game rules: at least 5 trades, 10 to 30 stocks at all times, no short selling or margin.', 10, WHITE, MONO, spacing=1.15)
-rules = [('Sell', 'a stock when analysts start cutting its estimates'), ('Replace', 'it with the best stock of the same style from the watch list'),
-         ('Trim', 'any position that grows above 10% of the portfolio'), ('Spread', 'the trades over the period, not all in the last days')]
-for i, (h_, b_) in enumerate(rules):
-    y_ = 2.9 + i * 3.7; rect(s, x0, y_, w0, 3.4, RGBColor(0x0B,0x15,0x22), RGBColor(0xFF,0xFF,0xFF), 0.08, a=0.5, la=0.16)
-    T(s, x0 + 0.6, y_ + 0.45, 8, 0.4, f'{i+1:02d}', 7.5, MUTED_D, MONO)
-    T(s, x0 + 0.6, y_ + 1.0, w0 - 1.2, 0.9, h_, 18, WHITE, HEAD)
-    T(s, x0 + 0.6, y_ + 2.05, w0 - 1.2, 1, b_, 9.5, MUTED_D, MONO)
-
 # ================= 09 back-test =================
 s = slide(True, 'Back-test', '09')
 title(s, M, 2.9, 22, [[('First analysis: ', False)], [('July to October 2026', True)]], 34, True)
@@ -259,6 +247,68 @@ for i, (v, l, hl) in enumerate(vals):
 rect(s, M, 14.15, 33.867 - 2*M, 3.2, BLACK, None, 0.08, a=0.6)
 T(s, M + 0.6, 14.6, 10, 0.4, 'Note', 7.5, ACC_D, MONO)
 T(s, M + 0.6, 15.2, 29.5, 1.8, 'This is the initial portfolio tested on the four months before the game, as the assignment asks (section 6.1). Part of the selection data comes from the same period, so the result looks better than it would in real time.', 9.5, WHITE, MONO, spacing=1.15)
+
+# ================= trading =================
+s = slide(True, 'Trading', '10', bgimg='assets/bg_dark2.png')
+title(s, M, 2.9, 13.5, [[('Trading until', False)], [('18 December', True)]], 36, True)
+T(s, M, 14.2, 12.5, 3, 'Game rules: at least 5 trades, 10 to 30 stocks at all times, no short selling or margin.', 10, WHITE, MONO, spacing=1.15)
+rules = [('Sell', 'a stock when analysts start cutting its estimates'), ('Replace', 'it with the best stock of the same style from the watch list'),
+         ('Trim', 'any position that grows above 10% of the portfolio'), ('Spread', 'the trades over the period, not all in the last days')]
+for i, (h_, b_) in enumerate(rules):
+    y_ = 2.9 + i * 3.7; rect(s, x0, y_, w0, 3.4, RGBColor(0x0B,0x15,0x22), RGBColor(0xFF,0xFF,0xFF), 0.08, a=0.5, la=0.16)
+    T(s, x0 + 0.6, y_ + 0.45, 8, 0.4, f'{i+1:02d}', 7.5, MUTED_D, MONO)
+    T(s, x0 + 0.6, y_ + 1.0, w0 - 1.2, 0.9, h_, 18, WHITE, HEAD)
+    T(s, x0 + 0.6, y_ + 2.05, w0 - 1.2, 1, b_, 9.5, MUTED_D, MONO)
+
+# ================= trade eseguiti (6.2.1) =================
+import json as _json
+RJ = _json.load(open('dati/risultati_report2.json'))
+TDx = pd.read_csv('dati/trade_dicembre.csv')
+s = slide(False, 'Trades', '12', cubes=True)
+title(s, M, 2.9, 20, [[('Six trades, ', False), ('one rule', True)]], 32)
+T(s, M, 5.0, 22, 0.6, 'Sell when analysts start cutting estimates, replace with the best watch-list stock of the same style', 9.5, INK2, MONO)
+pairs = [('14/12', 'VLO', 'COP', 'Estimates cut (1 up, 4 down)'), ('17/12', 'MU', 'ANET', 'Estimates cut (1 up, 4 down); gain of about 31% locked in'), ('17/12', 'MA', 'CB', 'Revisions stalled; weakest Zacks profile (VGM F)')]
+for i, (d, so, bo, why) in enumerate(pairs):
+    y_ = 6.6 + i * 3.25; rect(s, M, y_, 20.2, 2.95, BLACK if i == 1 else RGBColor(0xFA,0xFB,0xFD), None, 0.08)
+    fc = WHITE if i == 1 else INK; mc = MUTED_D if i == 1 else INK2
+    T(s, M + 0.6, y_ + 0.4, 3, 0.4, d, 8, mc, MONO)
+    T(s, M + 0.6, y_ + 1.0, 9, 1, [[('Sell ', mc), (so, fc), ('   Buy ', mc), (bo, ACC_D if i == 1 else ACC_L)]], 18, fc, HEAD)
+    T(s, M + 0.6, y_ + 2.15, 19, 0.6, why, 8.5, mc, MONO)
+x_ = M + 20.7; w_ = 33.867 - M - x_
+pic(s, 'assets/card_grad.png', x_, 6.6, w_, 9.45, rounded=0.05)
+T(s, x_ + 0.6, 7.1, w_ - 1.2, 0.4, 'Effect up to 18/12', 7.5, WHITE, MONO)
+T(s, x_ + 0.6, 8.0, w_ - 1.2, 1.6, f"${RJ['eff']:+,.0f}", 34, WHITE, HEAD)
+T(s, x_ + 0.6, 9.9, w_ - 1.2, 1.2, 'stock bought vs stock sold, on the amount reinvested', 8.5, RGBColor(0xDD,0xE6,0xEE), MONO, spacing=1.05)
+T(s, x_ + 0.6, 12.2, w_ - 1.2, 1.6, f"${RJ['mu_gain']:,.0f}", 30, WHITE, HEAD)
+T(s, x_ + 0.6, 14.0, w_ - 1.2, 1.2, 'gain realised selling MU', 8.5, RGBColor(0xDD,0xE6,0xEE), MONO)
+T(s, M, 17.1, 31, 0.5, 'The strategy did not change: the trades applied it. Weak point: they came late (14/12 and 17/12), so there are only 2 to 5 days to judge them.', 8.5, INK2, MONO)
+
+# ================= portafoglio reale (6.2.2) =================
+s = slide(True, 'Actual portfolio', '13', bgimg='assets/bg_dark2.png')
+title(s, M, 2.9, 22, [[('Actual portfolio, ', False)], [('24 November to 18 December', True)]], 32, True)
+rect(s, M, 6.6, 18.6, 10.7, RGBColor(0xFF,0xFF,0xFF), None, 0.04)
+pic(s, 'assets/fig/f4_trading.png', M + 0.3, 7.0, 18.0, 7.1)
+T(s, M + 0.6, 14.6, 17.4, 2.4, 'V(t) = shares actually held × closing price + cash. Same cash as Investopedia after the last trade; final value within 0.04% of the platform.', 8.5, INK2, MONO, spacing=1.1)
+kp = [(f"{RJ['hpr_v']*100:+.2f}%", 'portfolio return to 18/12', True), (f"{RJ['hpr_s']*100:+.2f}%", 'S&P 500 return', False),
+      (f"{RJ['sh_v']:.2f}", 'Sharpe ratio, trading period', True), (f"{RJ['sh_s']:.2f}", 'S&P 500 Sharpe ratio', False),
+      (f"{RJ['sh_pd']:.2f}", 'initial portfolio, Jul-Oct, same method', False), (f"{RJ['sd_v']*100:.2f}%", 'daily st. dev. (Jul-Oct 0.85%)', False)]
+gx = M + 19.1; gw2 = (33.867 - M - gx - 0.3) / 2
+for i, (v, l, hl) in enumerate(kp):
+    x_ = gx + (i % 2) * (gw2 + 0.3); y_ = 6.6 + (i // 2) * 3.65
+    rect(s, x_, y_, gw2, 3.4, RGBColor(0x0B,0x15,0x22), RGBColor(0xFF,0xFF,0xFF), 0.07, a=0.5, la=0.16)
+    T(s, x_ + 0.5, y_ + 0.45, gw2 - 1, 1.5, v, 26, ACC_D if hl else WHITE, HEAD); T(s, x_ + 0.5, y_ + 2.2, gw2 - 1, 1, l, 8, MUTED_D, MONO, spacing=1.05)
+
+# ================= conclusioni =================
+s = slide(False, 'Conclusions', '14', cubes=True)
+title(s, M, 2.9, 20, [[('What we learned', False)]], 32)
+ls = [('Diversification', 'Sectors that react differently to the same shock lowered risk more than any single pick: average pairwise correlation 0.05.'),
+      ('Short-window beta', 'Beta measured over a few months reflects that period: oil stocks had negative betas in 2026, positive over five years.'),
+      ('Selling rules', 'A rule for selling matters as much as one for buying, and it has to be applied on time.'),
+      ('Data limits', 'Overlap between selection data and test period, short trading window, adjusted vs unadjusted prices: we state each one.')]
+for i, (h_, b_) in enumerate(ls):
+    x_ = M + (i % 2) * (15.5 + 0.4); y_ = 6.0 + (i // 2) * 5.5
+    card(s, x_, y_, 15.5, 5.1, 'black' if i == 0 else 'white', h_, [b_], f'{i+1:02d}', hsize=18, bsize=9.5)
+T(s, M, 17.2, 31, 0.5, f"Initial portfolio Jul-Oct: {RJ['hpr_p']*100:+.1f}% vs {RJ['hpr_m']*100:+.1f}% (S&P 500), Sharpe {RJ['sh_p']:.2f}. Game result: $1,062,578 (+6.26%).", 8.5, INK2, MONO)
 
 # ================= 12 formule =================
 s = slide(False, 'Excel', '12')

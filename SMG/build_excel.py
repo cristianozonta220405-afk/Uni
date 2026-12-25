@@ -526,10 +526,13 @@ for i, (lab, a, b, fm) in enumerate(rows_):
 c0 = 16; head(ts, c0, 1, ['Sharpe comparison (6.2.2 v)', 'Value', ''])
 cmp_ = [('Initial portfolio, July-October (6.1.11)', '=Sharpe61', '0.00'), ('S&P 500, July-October (6.1.12)', '=Sharpe61_SPX', '0.00'),
         ('Actual portfolio, trading period', '=B11', '0.00'), ('S&P 500, trading period', '=C11', '0.00'),
-        ('Difference actual − initial', f'=B{c0+3}-B{c0+1}', '0.00')]
+        ('Difference actual − initial', f'=B{c0+3}-B{c0+1}', '0.00'),
+        ('Initial portfolio, July-October, same daily method as 6.2', f'=((1+Statistics!E{ST0+n})^250-1-Rf)/(Statistics!I{ST0+n}*SQRT(250))', '0.00'),
+        ('S&P 500, July-October, same daily method as 6.2', f'=((1+Statistics!E{ST0+n+1})^250-1-Rf)/(Statistics!I{ST0+n+1}*SQRT(250))', '0.00')]
 for i, (lab, f_, fm) in enumerate(cmp_):
     put(ts, c0 + 1 + i, 1, lab); put(ts, c0 + 1 + i, 2, f_, F_LINK if 'Sharpe61' in f_ else F_CALC, fm)
-v0 = c0 + 8; head(ts, v0, 1, ['Reconciliation with Investopedia', 'Computed', 'Investopedia'])
+ts.cell(c0 + 8, 1, 'Robustness check: 6.1.11 annualises monthly returns, 6.2 daily returns; the last two rows use the daily method for both periods.').font = Font(name='Aptos', italic=True, color='4A5868')
+v0 = c0 + 10; head(ts, v0, 1, ['Reconciliation with Investopedia', 'Computed', 'Investopedia'])
 put(ts, v0 + 1, 1, 'Final cash after the 17/12 trades'); put(ts, v0 + 1, 2, f'=T_Holdings!{CASHC}{TV18}', F_LINK, USD); put(ts, v0 + 1, 3, 2104.93, F_IN, USD)
 put(ts, v0 + 2, 1, 'Portfolio value on 23/12 (game close)'); put(ts, v0 + 2, 2, f'=T_Value!D{TVN}', F_LINK, USD); put(ts, v0 + 2, 3, 1062578.28, F_IN, USD)
 put(ts, v0 + 3, 1, '% difference on final value'); put(ts, v0 + 3, 2, f'=B{v0+2}/C{v0+2}-1', fmt='0.000%')
@@ -594,4 +597,6 @@ for ws in wb.worksheets:
             v = c.value
             if isinstance(v, str) and v.startswith('='): c.value = FIX.sub(r'_xlfn.\1(', v)
             elif isinstance(v, ArrayFormula): v.text = FIX.sub(r'_xlfn.\1(', v.text)
+from openpyxl.workbook.properties import CalcProperties
+wb.calculation = CalcProperties(fullCalcOnLoad=True)
 os.makedirs('out', exist_ok=True); wb.save(OUT); print('Salvato', OUT)
